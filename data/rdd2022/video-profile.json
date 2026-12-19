@@ -1,0 +1,5 @@
+{
+  "weights": "data/rdd2022/weights/external-yolo11s_seed42_best.pt",
+  "confidence": 0.12,
+  "image_size": 512
+}

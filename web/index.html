@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoadIQ - оценка состояния дорог</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="vendor/leaflet.js"></script>
+  <script type="module" src="app.js?v=2"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="./" aria-label="RoadIQ, главная"><span class="brand-mark" aria-hidden="true"></span>RoadIQ</a>
+      <span class="brand-caption">Оценка состояния дорог</span>
+      <nav aria-label="Навигация по отчёту">
+        <a href="#route">Маршрут</a>
+        <a href="#catalog">Повреждения</a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="page-head" aria-labelledby="heading">
+      <div>
+        <p class="eyebrow" id="mode">Новое обследование</p>
+        <h1 id="heading">Обследование дороги</h1>
+        <p id="subtitle">Оценка дорожного покрытия по видеозаписи.</p>
+      </div>
+      <div class="page-actions">
+        <button class="secondary" id="open-upload"><span aria-hidden="true">＋</span> Открыть видео</button>
+        <button class="primary" id="analyze" disabled>Анализировать видео</button>
+      </div>
+    </section>
+
+    <div class="notice" role="status"><span class="notice-icon" aria-hidden="true">i</span><span id="notice">Откройте видео. Для отображения маршрута добавьте GPS-трек той же поездки.</span></div>
+
+    <section class="metrics" aria-label="Сводка обследования">
+      <article class="metric score-metric">
+        <h2>Оценка покрытия</h2>
+        <div class="metric-value"><strong id="score">-</strong><span> / 100</span></div>
+        <p id="score-note">Ожидает анализа</p>
+        <meter id="score-meter" min="0" max="100" value="0" aria-label="Оценка покрытия" hidden></meter>
+        <p id="worst-segment" hidden></p>
+      </article>
+      <article class="metric">
+        <h2>Длина маршрута</h2>
+        <div class="metric-value"><strong id="distance">-</strong><span> км</span></div>
+        <p id="distance-note">GPS-трек не приложен</p>
+      </article>
+      <article class="metric">
+        <h2>Повреждения</h2>
+        <div class="metric-value"><strong id="count">-</strong></div>
+        <p id="count-note">Ожидает анализа</p>
+      </article>
+    </section>
+
+    <div class="views">
+      <section class="panel video-panel" aria-labelledby="video-title">
+        <div class="panel-head"><h2 id="video-title">Видеозапись</h2><span class="small" id="video-label"></span></div>
+        <div class="player" id="video-player">
+          <p id="video-empty">Видео ещё не открыто.</p>
+          <video id="video" playsinline preload="metadata" aria-label="Видеозапись дороги" hidden></video>
+          <div id="video-boxes" aria-hidden="true"></div>
+          <div class="video-controls" id="video-controls" role="group" aria-label="Управление видео" hidden>
+            <button type="button" id="video-play">Воспроизвести</button>
+            <input id="video-position" type="range" min="0" max="0" step="0.01" value="0" aria-label="Позиция видео">
+            <span id="video-clock"></span>
+            <button type="button" id="video-mute" aria-pressed="false">Отключить звук</button>
+            <button type="button" id="video-fullscreen" aria-pressed="false">На весь экран</button>
+          </div>
+        </div>
+        <p class="panel-foot" id="video-hint"></p>
+      </section>
+
+      <section class="panel map-panel" id="route" aria-labelledby="map-title">
+        <div class="panel-head"><h2 id="map-title">Карта участков</h2><button class="text-btn map-btn" id="map-toggle">Показать карту</button></div>
+        <div class="map" id="map">
+          <canvas id="route-canvas" aria-label="Схема GPS-трека. Доступ к участкам также есть в панели под картой." role="img"></canvas>
+          <div id="osm" hidden></div>
+          <div class="map-empty" id="map-empty" hidden>Добавьте GPX или CSV, чтобы увидеть маршрут.</div>
+          <span class="map-label" id="map-label" role="status">Схема маршрута</span>
+        </div>
+        <div class="section-strip" id="section-strip" aria-label="Участки маршрута"></div>
+        <p class="panel-foot map-caption" id="segment-note" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <section class="panel catalog" id="catalog" aria-labelledby="catalog-title">
+      <div class="panel-head">
+        <h2 id="catalog-title">Каталог повреждений</h2>
+        <div class="catalog-actions">
+          <label class="sr-only" for="filter">Тип повреждения</label>
+          <select id="filter"><option value="">Все типы</option></select>
+          <button type="button" class="secondary csv-download" id="catalog-download" disabled>Скачать CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Тип повреждения</th><th scope="col">Время в видео</th><th scope="col">Участок</th></tr></thead>
+          <tbody id="defects"></tbody>
+        </table>
+        <p class="table-empty" id="catalog-empty" hidden></p>
+      </div>
+      <form class="catalog-pages" id="catalog-pages" aria-label="Страницы каталога" hidden>
+        <button id="catalog-prev" type="button" aria-label="Предыдущая страница">←</button>
+        <label for="catalog-page">Страница</label>
+        <input id="catalog-page" type="number" inputmode="numeric" min="1" step="1" required>
+        <span id="catalog-total"></span>
+        <button id="catalog-go" type="submit">Перейти</button>
+        <button id="catalog-next" type="button" aria-label="Следующая страница">→</button>
+        <span class="catalog-range" id="catalog-range" aria-live="polite"></span>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="upload">
+    <form id="upload-form">
+      <div class="dialog-head"><h2>Открыть видео</h2><button type="button" class="close" id="close-upload" aria-label="Закрыть">×</button></div>
+      <label class="file-label">Видеозапись <input id="video-file" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov" required></label>
+      <label class="file-label">GPS-трек <small>необязательно</small><input id="track-file" type="file" accept=".gpx,.csv"></label>
+      <p class="form-hint">GPX или CSV с колонками <code>time,lat,lon</code>. Время в CSV - секунды от начала видео или ISO 8601 с часовым поясом.</p>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancel-upload">Отмена</button><button type="submit" class="primary" id="load">Открыть</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
